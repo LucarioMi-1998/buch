@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buch Ankauf Finder</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #162033;
+      --muted: #667085;
+      --line: #e5e7eb;
+      --accent: #111827;
+      --accent2: #2563eb;
+      --soft: #eef2ff;
+      --good: #047857;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 32px 16px 64px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: #3730a3;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(32px, 5vw, 58px);
+      line-height: 1.02;
+    }
+    .lead {
+      margin: 0;
+      max-width: 920px;
+      font-size: 20px;
+      color: var(--muted);
+    }
+    .card {
+      margin-top: 20px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+    }
+    .title {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+    .searchRow {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+    }
+    input {
+      width: 100%;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      font-size: 16px;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 4px rgba(37,99,235,.12);
+    }
+    button {
+      border: 0;
+      border-radius: 16px;
+      background: var(--accent);
+      color: white;
+      padding: 15px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .65; cursor: wait; }
+    .hint { margin-top: 10px; color: var(--muted); font-size: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 18px;
+      margin-top: 18px;
+      align-items: start;
+    }
+    .resultItem, .providerItem {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      background: white;
+    }
+    .resultItem + .resultItem, .providerItem + .providerItem { margin-top: 12px; }
+    .bookButton {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+    .bookRow, .providerRow {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .bookName, .providerName {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .muted { color: var(--muted); }
+    .small { font-size: 14px; }
+    .status {
+      display: inline-block;
+      margin-top: 9px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .good { background: #ecfdf3; color: var(--good); }
+    .warn { background: #fff7ed; color: var(--warn); }
+    .cover {
+      width: 76px; height: 110px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line);
+    }
+    .selection {
+      background: linear-gradient(135deg, #111827, #1f2937);
+      color: white;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .selection .label { color: rgba(255,255,255,.72); font-size: 13px; }
+    .selection .big { font-size: 28px; font-weight: 800; margin-top: 8px; }
+    .links {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .linkBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .note {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #fff8e7;
+      border: 1px solid #f3e4b5;
+      color: #7a5b00;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .code {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      overflow: auto;
+      margin-top: 12px;
+      white-space: pre-wrap;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      .searchRow { grid-template-columns: 1fr; }
+      .bookRow, .providerRow { flex-direction: column; }
+      .cover { width: 92px; height: 132px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="badge">GitHub-ready</div>
+    <h1>Buch Ankauf Finder</h1>
+    <p class="lead">ISBN oder Buchtitel eingeben, Buchdaten live finden und dann direkt bei den gängigen Ankauf- und Verkaufsplattformen öffnen.</p>
+
+    <section class="card">
+      <h2 class="title">Suche</h2>
+      <div class="searchRow">
+        <input id="queryInput" placeholder="z. B. 9783423130086 oder Der Vorleser Bernhard Schlink" />
+        <button id="searchBtn">Suchen</button>
+      </div>
+      <div class="hint">Auf GitHub Pages läuft diese Version komplett statisch. Deshalb werden echte Anbieter-Seiten direkt geöffnet, statt ihre Preise im Hintergrund auszulesen.</div>
+    </section>
+
+    <section class="grid">
+      <section class="card">
+        <h2 class="title">Buchtreffer</h2>
+        <div id="results" class="muted">Noch keine Suche gestartet.</div>
+      </section>
+
+      <section class="card">
+        <h2 class="title">Anbieter</h2>
+        <div id="providers" class="muted">Wähle links ein Buch aus.</div>
+      </section>
+    </section>
+
+    <section class="card">
+      <h2 class="title">Warum hier keine echten Live-Preise direkt in der Seite?</h2>
+      <div class="note">
+        GitHub Pages ist rein statisches Hosting. Echte Preisabfragen bei momox, rebuy, Studibuch, Buchmaxe, Medifanten, Sellorado, Vinted oder Booklooker brauchen in der Praxis meist ein Backend oder Scraper-Worker wegen CORS, Schutzmechanismen und unterschiedlicher Suchabläufe. Diese Version ist deshalb die saubere GitHub-Variante: echtes Buch finden und dann je Anbieter mit passender Suchanfrage öffnen.
+      </div>
+      <div class="code">Dateien für GitHub:
+book-ankauf-github/
+├── index.html
+└── README.md</div>
+    </section>
+  </main>
+
+  <script>
+    const queryInput = document.getElementById('queryInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsEl = document.getElementById('results');
+    const providersEl = document.getElementById('providers');
+
+    let currentBooks = [];
+
+    const providerConfigs = [
+      {
+        name: 'momox',
+        mode: 'Direktankauf',
+        supports: 'ISBN',
+        note: 'Festpreis-Ankauf. ISBN ist hier der wichtigste Schlüssel.',
+        buildUrl: (book) => 'https://www.momox.de/'
+      },
+      {
+        name: 'rebuy',
+        mode: 'Direktankauf',
+        supports: 'Titel oder ISBN/EAN',
+        note: 'Gut für Einzelabfragen oder mehrere ISBNs.',
+        buildUrl: (book) => `https://www.rebuy.de/verkaufen/buecher`
+      },
+      {
+        name: 'Studibuch',
+        mode: 'Direktankauf',
+        supports: 'Titel oder ISBN/EAN',
+        note: 'Besonders bekannt für Fach- und Studienbücher.',
+        buildUrl: (book) => 'https://studibuch.de/buecher-ankauf/'
+      },
+      {
+        name: 'Buchmaxe',
+        mode: 'Direktankauf',
+        supports: 'ISBN/EAN',
+        note: 'Arbeitet klar ISBN-basiert.',
+        buildUrl: (book) => 'https://www.buchmaxe.de/'
+      },
+      {
+        name: 'Medifanten',
+        mode: 'Direktankauf',
+        supports: 'ISBN/EAN',
+        note: 'Weitere Ankaufoption für Medien und Bücher.',
+        buildUrl: (book) => 'https://www.medifanten.de/'
+      },
+      {
+        name: 'Sellorado',
+        mode: 'Direktankauf',
+        supports: 'ISBN/EAN',
+        note: 'Kann als zusätzlicher Preischeck sinnvoll sein.',
+        buildUrl: (book) => 'https://sellorado.de/'
+      },
+      {
+        name: 'Booklooker',
+        mode: 'Marktplatz',
+        supports: 'ISBN oder Titel',
+        note: 'Kein Sofortankauf, sondern Marktplatz zum Selbstverkauf.',
+        buildUrl: (book) => {
+          const q = encodeURIComponent(book.isbn || book.title || '');
+          return `https://www.booklooker.de/B%C3%BCcher/Angebote/infotext%3D${q}`;
+        }
+      },
+      {
+        name: 'Vinted',
+        mode: 'Marktplatz',
+        supports: 'Titel',
+        note: 'Marktplatz statt garantierter Ankaufspreis.',
+        buildUrl: (book) => 'https://www.vinted.de/'
+      },
+      {
+        name: 'Bonavendi',
+        mode: 'Preisvergleich',
+        supports: 'ISBN',
+        note: 'Vergleichsportal für mehrere Ankäufer.',
+        buildUrl: (book) => 'https://www.bonavendi.de/verkaufen/buecher/'
+      }
+    ];
+
+    function isLikelyISBN(value) {
+      return /^(97[89])?\d{9}[\dXx]$/.test(value.replace(/[-\s]/g, ''));
+    }
+
+    function cleanISBN(value) {
+      return value.replace(/[-\s]/g, '');
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function searchBooks() {
+      const raw = queryInput.value.trim();
+      if (!raw) return;
+
+      searchBtn.disabled = true;
+      resultsEl.innerHTML = 'Suche läuft ...';
+      providersEl.innerHTML = 'Wähle links ein Buch aus.';
+      currentBooks = [];
+
+      try {
+        const q = isLikelyISBN(raw) ? `isbn:${cleanISBN(raw)}` : raw;
+        const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&langRestrict=de&printType=books&maxResults=10`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        currentBooks = (data.items || []).map(item => {
+          const info = item.volumeInfo || {};
+          const identifiers = info.industryIdentifiers || [];
+          const isbn13 = identifiers.find(x => x.type === 'ISBN_13')?.identifier || '';
+          const isbn10 = identifiers.find(x => x.type === 'ISBN_10')?.identifier || '';
+          return {
+            id: item.id,
+            title: info.title || '',
+            authors: info.authors || [],
+            publisher: info.publisher || '',
+            publishedDate: info.publishedDate || '',
+            isbn: isbn13 || isbn10 || '',
+            thumbnail: info.imageLinks?.thumbnail || ''
+          };
+        });
+
+        renderResults();
+        if (currentBooks.length === 1) renderProviders(0);
+      } catch (error) {
+        console.error(error);
+        resultsEl.innerHTML = '<div class="warn status">Fehler</div><div class="small muted" style="margin-top:8px;">Buchsuche fehlgeschlagen. Bitte nochmal probieren.</div>';
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    function renderResults() {
+      if (!currentBooks.length) {
+        resultsEl.innerHTML = '<div class="small muted">Kein Treffer gefunden.</div>';
+        return;
+      }
+
+      resultsEl.innerHTML = currentBooks.map((book, index) => {
+        const authorText = (book.authors || []).join(', ') || 'Unbekannter Autor';
+        const cover = book.thumbnail ? `<img class="cover" src="${book.thumbnail}" alt="Cover">` : '';
+        return `
+          <div class="resultItem">
+            <button class="bookButton" onclick="renderProviders(${index})">
+              <div class="bookRow">
+                <div style="flex:1;min-width:0;">
+                  <div class="bookName">${escapeHtml(book.title)}</div>
+                  <div class="muted">${escapeHtml(authorText)}</div>
+                  <div class="small muted" style="margin-top:6px;">${escapeHtml(book.publisher || 'Kein Verlag')} · ${escapeHtml(book.publishedDate || 'ohne Jahr')}</div>
+                  <div class="small muted" style="margin-top:6px;">ISBN: ${escapeHtml(book.isbn || 'nicht gefunden')}</div>
+                </div>
+                ${cover}
+              </div>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderProviders(index) {
+      const book = currentBooks[index];
+      const authorText = (book.authors || []).join(', ') || 'Unbekannter Autor';
+
+      providersEl.innerHTML = `
+        <div class="selection">
+          <div class="label">Ausgewähltes Buch</div>
+          <div class="big">${escapeHtml(book.title)}</div>
+          <div style="margin-top:8px;">${escapeHtml(authorText)}</div>
+          <div style="margin-top:6px;font-size:14px;color:rgba(255,255,255,.82);">ISBN: ${escapeHtml(book.isbn || 'nicht gefunden')}</div>
+        </div>
+        ${providerConfigs.map(provider => `
+          <div class="providerItem">
+            <div class="providerRow">
+              <div style="flex:1;min-width:0;">
+                <div class="providerName">${escapeHtml(provider.name)}</div>
+                <div class="small muted">${escapeHtml(provider.mode)} · Suche: ${escapeHtml(provider.supports)}</div>
+                <div class="small muted" style="margin-top:8px;">${escapeHtml(provider.note)}</div>
+                <div class="links">
+                  <a class="linkBtn" href="${provider.buildUrl(book)}" target="_blank" rel="noreferrer">Anbieter öffnen</a>
+                  <a class="linkBtn" href="${buildGoogleSiteSearch(provider.name, book)}" target="_blank" rel="noreferrer">Site-Suche mit Buch</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function buildGoogleSiteSearch(providerName, book) {
+      const providerDomains = {
+        momox: 'momox.de',
+        rebuy: 'rebuy.de',
+        Studibuch: 'studibuch.de',
+        Buchmaxe: 'buchmaxe.de',
+        Medifanten: 'medifanten.de',
+        Sellorado: 'sellorado.de',
+        Booklooker: 'booklooker.de',
+        Vinted: 'vinted.de',
+        Bonavendi: 'bonavendi.de'
+      };
+      const domain = providerDomains[providerName] || '';
+      const query = book.isbn || [book.title, (book.authors || [])[0] || ''].join(' ');
+      return `https://www.google.com/search?q=${encodeURIComponent(`site:${domain} ${query}`)}`;
+    }
+
+    searchBtn.addEventListener('click', searchBooks);
+    queryInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') searchBooks();
+    });
+
+    window.renderProviders = renderProviders;
+  </script>
+</body>
+</html>
